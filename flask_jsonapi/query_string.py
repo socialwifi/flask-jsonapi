@@ -44,26 +44,27 @@ class SizeNumberPagination(Pagination):
         return self._format_links(current_page, previous_page, next_page, last_page)
 
     def _format_links(self, current_page, previous_page, next_page, last_page):
-        request_args = flask.request.args.copy()
-        request_args.pop('page[number]')
-        base_link = self._get_base_url(request_args)
-        format_query_string = base_link + '&page[number]={}'
         return {
-            'self': format_query_string.format(current_page),
-            'first': format_query_string.format(1),
-            'previous': format_query_string.format(previous_page) if previous_page else None,
-            'next': format_query_string.format(next_page) if next_page else None,
-            'last': format_query_string.format(last_page),
+            'self': self._get_page_link(current_page),
+            'first': self._get_page_link(1),
+            'previous': self._get_page_link(previous_page) if previous_page else None,
+            'next': self._get_page_link(next_page) if next_page else None,
+            'last': self._get_page_link(last_page),
         }
 
+    def _get_page_link(self, page_number):
+        query_args = [
+            (key, value) for key, value in flask.request.args.items(multi=True) if key != 'page[number]'
+        ]
+        query_args.append(('page[number]', page_number))
+        return '{}?{}'.format(self._get_endpoint_url(), parse.urlencode(query_args, safe='[],'))
+
     @staticmethod
-    def _get_base_url(request_args):
+    def _get_endpoint_url():
         endpoint = flask.request.headers.get('X-Original-Path')
         if endpoint:
-            endpoint_url = parse.urljoin(flask.request.host_url, endpoint)
-        else:
-            endpoint_url = flask.request.base_url
-        return '{}?{}'.format(endpoint_url, parse.unquote(parse.urlencode(request_args)))
+            return parse.urljoin(flask.request.host_url, endpoint)
+        return flask.request.base_url
 
 
 class IncludeParser:
