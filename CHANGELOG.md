@@ -1,4 +1,4 @@
-## 1.5.1 (unreleased)
+## 1.5.1 (2026-12-18)
 ---------------------
 
 - Escape query parameters in pagination links. Values with `{` or `}` no longer cause a 500,
