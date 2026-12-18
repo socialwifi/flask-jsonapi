@@ -1,7 +1,9 @@
 ## 1.5.1 (unreleased)
 ---------------------
 
-- Nothing changed yet.
+- Escape query parameters in pagination links. Values with `{` or `}` no longer cause a 500,
+  and values with `&` or `#` no longer produce broken links.
+- Keep repeated query parameters in pagination links.
 
 
 ## 1.5.0 (2026-11-16)

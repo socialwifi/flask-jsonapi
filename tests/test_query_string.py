@@ -104,6 +104,12 @@ class TestSizeNumberPagination:
                 'last': 'http://localhost/prefix/examples/?page[size]=10&page[number]=5'
             }
 
+    def test_links_keep_repeated_parameters(self, app):
+        with app.test_request_context('/examples/?include=a&include=b&page[size]=10&page[number]=1'):
+            links = query_string.SizeNumberPagination().get_links(
+                page_size=10, current_page=1, total_count=10)
+            assert links['self'] == 'http://localhost/examples/?include=a&include=b&page[size]=10&page[number]=1'
+
 
 class TestSortParser:
     def test_sorting(self, app, sort_parser):

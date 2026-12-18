@@ -1,8 +1,10 @@
 import collections
 
 from unittest import mock
+from urllib import parse
 
 import marshmallow_jsonapi
+import pytest
 
 from marshmallow_jsonapi import fields
 
@@ -214,6 +216,47 @@ def test_integration_get_filtered_list(api, jsonapi_client):
         'renamed': 'another',
         'integer': 3,
     }
+
+
+@pytest.mark.parametrize('filter_value, escaped_filter_value', [
+    ('4c{', '4c%7B'),
+    ('4c}', '4c%7D'),
+    ('a&b', 'a%26b'),
+    ('a#b', 'a%23b'),
+    ('a b', 'a+b'),
+    ('a,b', 'a,b'),
+])
+def test_integration_pagination_links_escape_query_values(api, jsonapi_client, filter_value, escaped_filter_value):
+    class ExampleFiltersSchema(filters_schema.FilterSchema):
+        body = filters_schema.FilterField()
+
+    class ExampleListView(resources.ResourceList):
+        schema = ExampleSchema
+        filter_schema = ExampleFiltersSchema()
+
+        def read_many(self, filters, sorting, pagination):
+            return []
+
+        def get_count(self, filters):
+            return 5
+
+    api.route(ExampleListView, 'example_list', '/examples/')
+    request_query = parse.urlencode({'filter[body]': filter_value, 'page[size]': 2, 'page[number]': 2})
+
+    response = jsonapi_client.get('/examples/?' + request_query)
+
+    assert response.status_code == 200
+    links = response.get_json(force=True)['links']
+    link_prefix = 'http://localhost/examples/?filter[body]=' + escaped_filter_value + '&page[size]=2&page[number]='
+    assert links == {
+        'self': link_prefix + '2',
+        'first': link_prefix + '1',
+        'previous': link_prefix + '1',
+        'next': link_prefix + '3',
+        'last': link_prefix + '3',
+    }
+    next_link_query = parse.parse_qs(parse.urlsplit(links['next']).query)
+    assert next_link_query == {'filter[body]': [filter_value], 'page[size]': ['2'], 'page[number]': ['3']}
 
 
 def test_integration_pagination(api, jsonapi_client):
